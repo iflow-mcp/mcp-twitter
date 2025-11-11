@@ -7,6 +7,8 @@ import twikit
 import logging
 import asyncio
 import os
+import time
+from datetime import datetime
 
 
 logger = logging.getLogger(__name__)
@@ -14,7 +16,7 @@ logger = logging.getLogger(__name__)
 USERNAME = os.getenv('TWITTER_USERNAME')
 EMAIL = os.getenv('TWITTER_EMAIL')
 PASSWORD = os.getenv('TWITTER_PASSWORD')
-COOKIES_PATH = Path.home() / 'E:\\Agents\\mcp-twitter\\cookies.json'
+COOKIES_PATH = Path.home() / '.mcp-twitter' / 'cookies.json'
 mcp = FastMCP("twitter-mcp")
 
 async def get_twitter_client() -> twikit.Client:
@@ -107,7 +109,7 @@ async def get_replies(tweet_id: str, count: int) -> list:
                 result = await client._get_more_replies(tweet_id, cursor)
                 if len(result) == 1:
                     break
-            except TooManyRequests as e:
+            except Exception as e:
                 # rate_limit_reset = datetime.fromtimestamp(e.rate_limit_reset)
                 print(f"[DEBUG] Rate limit exceeded. Resetting at {datetime.now()}")
                 # wait_time = (rate_limit_reset - datetime.now()).total_seconds()
@@ -185,7 +187,8 @@ async def get_timeline(count: int = 20) -> str:
     try:
         client = await get_twitter_client()
         tweets = await client.get_timeline(count=count)
-        return convert_tweets_to_markdown(tweets)
+        tweet_data = [get_tweet_data(tweet) for tweet in tweets]
+        return tweet_data
     except Exception as e:
         logger.error(f"Failed to get timeline: {e}")
         return f"Failed to get timeline: {e}"
@@ -196,7 +199,8 @@ async def get_latest_timeline(count: int = 20) -> str:
     try:
         client = await get_twitter_client()
         tweets = await client.get_latest_timeline(count=count)
-        return convert_tweets_to_markdown(tweets)
+        tweet_data = [get_tweet_data(tweet) for tweet in tweets]
+        return tweet_data
     except Exception as e:
         logger.error(f"Failed to get latest timeline: {e}")
         return f"Failed to get latest timeline: {e}"
@@ -227,6 +231,9 @@ def get_tweet_data(tweet) -> Dict:
 
 
 
-if __name__ == "__main__":
-    # Initialize and run the server
+def main():
+    """Main entry point for the MCP server."""
     mcp.run()
+
+if __name__ == "__main__":
+    main()
